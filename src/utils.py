@@ -20,35 +20,41 @@ def get_yes_no_dist(log_prob_dict):
     Function to get distribution over "yes" and "no" tokens
     '''
     
-    log_probs_yes = 0
-    log_probs_no = 0
+    # sum probabilities (not log probabilities) of matching tokens; a class
+    # with no matching token among the top logprobs gets probability 0
+    probs_yes = 0.0
+    probs_no = 0.0
 
     for token, log_prob in log_prob_dict.items():
         token = token.lower()
         if "yes" in token:
-            log_probs_yes += log_prob
+            probs_yes += np.exp(log_prob)
         elif "no" in token:
-            log_probs_no += log_prob
-    
-    # normalize 
-    log_probs = np.array([log_probs_no, log_probs_yes])
-    probs = np.exp(log_probs) / np.exp(log_probs).sum()
-    return probs
+            probs_no += np.exp(log_prob)
+
+    # normalize
+    probs = np.array([probs_no, probs_yes])
+    if probs.sum() == 0:
+        return np.full(len(probs), 1 / len(probs))
+    return probs / probs.sum()
 
 def get_answer_dist(log_prob_dict, options):
     '''
     Function to get distribution over answer options
     '''
     
-    log_probs = np.zeros(len(options))
+    # sum probabilities (not log probabilities) of matching tokens; an option
+    # with no matching token among the top logprobs gets probability 0
+    probs = np.zeros(len(options))
     for token, log_prob in log_prob_dict.items():
         for i, option in enumerate(options):
             if option in token:
-                log_probs[i] += log_prob
-    
-    # normalize 
-    probs = np.exp(log_probs) / np.exp(log_probs).sum()
-    return probs
+                probs[i] += np.exp(log_prob)
+
+    # normalize
+    if probs.sum() == 0:
+        return np.full(len(options), 1 / len(options))
+    return probs / probs.sum()
 
 def explanation_prompts():
     '''
